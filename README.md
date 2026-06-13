@@ -21,6 +21,11 @@ return *direction* is noise, and predicting it freely inflates the scale and
 wrecks VaR calibration. With a constant mean, on AAPL the predicted vol matches
 realized (~0.9×) and VaR@5% exceedances land near 5% (vs ~0% with a free mean).
 
+**Generalization** (5-ticker walk-forward sweep, AAPL/MSFT/SPY/NVDA/JPM): mean
+out-of-sample VaR@5% hit-rate **5.84%**, calibration error **~0.027** — the
+calibration holds across names (more epochs tighten the slight over-shoot on the
+most volatile ones).
+
 ## Components
 
 | Area | Module | Status |
@@ -62,10 +67,16 @@ Verify the GPU is visible: `python -c "import torch; print(torch.cuda.get_device
 ## Quick checks
 
 ```powershell
-pytest -q                                  # smoke tests (transformer forward/backward)
-python scripts/train.py --ticker AAPL      # end-to-end train on one asset
-streamlit run app/dashboard.py             # dashboard (scaffold)
+pytest -q                                          # 24 tests (~5s)
+streamlit run app/dashboard.py                     # interactive dashboard (checkpoints models)
+python scripts/train.py --ticker AAPL              # train on one asset
+python scripts/backtest.py --ticker AAPL           # leakage-free walk-forward backtest
+python scripts/backtest.py --ticker AAPL --horizon 5   # multi-horizon
+python scripts/sweep.py --tickers AAPL,MSFT,SPY    # calibration sweep across a basket
 ```
+
+The dashboard caches trained models to `checkpoints/` (keyed by config) and reloads
+them across sessions; use the sidebar **Retrain** button to force a rebuild.
 
 ## Layout
 
