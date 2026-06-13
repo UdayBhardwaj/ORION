@@ -1,0 +1,54 @@
+# Default configuration for training / evaluation.
+
+seed: 42
+
+data:
+  tickers: ["AAPL", "MSFT", "SPY"]
+  start: "2010-01-01"
+  end: null            # null -> today
+  interval: "1d"
+  target: "log_return" # what the model predicts (next-step log return)
+
+window:
+  seq_len: 64          # lookback length fed to the model
+  horizon: 1           # number of future steps predicted
+
+model:
+  type: "transformer"      # "transformer" | "lstm"
+  distribution: "student_t"  # "student_t" (fat tails, default) | "gaussian"
+  loc_mode: "constant"     # mean head: "constant" (best VaR calibration) | "zero" | "free"
+  min_scale: 1.0e-4
+  min_df: 2.1              # keep Student-t variance finite (df > 2)
+  max_df: 100.0
+  transformer:
+    d_model: 128
+    nhead: 8
+    num_layers: 4
+    dim_feedforward: 256
+    dropout: 0.1
+    activation: "gelu"
+    pooling: "last"        # "last" | "mean" | "cls"
+  lstm:
+    hidden_size: 128
+    num_layers: 2
+    dropout: 0.1
+    bidirectional: false
+
+train:
+  epochs: 100
+  batch_size: 128
+  lr: 1.0e-3
+  weight_decay: 1.0e-5
+  grad_clip: 1.0
+  patience: 12
+  device: "auto"           # "auto" -> cuda if available, else cpu
+  amp: true                # mixed precision (active only on cuda)
+
+walk_forward:
+  train_size: 756      # ~3y of trading days
+  val_size: 126        # ~6m
+  test_size: 126       # ~6m
+  expanding: true
+
+risk:
+  alpha: 0.05          # tail probability for VaR / CVaR
